@@ -1,0 +1,75 @@
+diff --git a/Panel.qml b/Panel.qml
+index 8879671..7027061 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -3,6 +3,7 @@ import QtQuick.Controls
+ import Quickshell
+ import Quickshell.Io
+ import qs.Commons
++import qs.Commons as Commons
+ import qs.Ui
+ 
+ import "Model.js" as Model
+@@ -15,10 +16,13 @@ Panel {
+   property var anchorItem: null
+   property var hostWidget: null
+ 
+-  // shell-theme-aware palette
+-  readonly property color fg: barForeground
+-  readonly property color dim: Qt.darker(fg, 1.5)
+-  readonly property color faint: Qt.darker(fg, 2.2)
++  // Panel content sits on Commons.Color.popups.background, not the bar; barForeground
++  // adapts to the wallpaper behind a transparent bar and can go dark over light
++  // images while the popup surface stays dark. Alpha-based dim/faint also stay
++  // readable on light themes where Qt.darker would collapse to black.
++  readonly property color fg: Commons.Color.popups.text
++  readonly property color dim: Qt.rgba(fg.r, fg.g, fg.b, 0.72)
++  readonly property color faint: Qt.rgba(fg.r, fg.g, fg.b, 0.52)
+   readonly property color okC: "#8fd08a"
+   readonly property color errC: "#e74c5b"
+   readonly property string mono: Style.font.family
+@@ -775,7 +779,7 @@ Panel {
+             placeholderTextColor: root.faint
+             background: BorderSurface {
+               radius: 6
+-              color: searchField.activeFocus ? Qt.alpha(Color.background, 0.55) : Qt.alpha(Color.background, 0.32)
++              color: searchField.activeFocus ? Qt.alpha(Commons.Color.background, 0.55) : Qt.alpha(Commons.Color.background, 0.32)
+               borderSpec: searchField.activeFocus
+                 ? Border.flat(root.dim, 1)
+                 : Border.flat(Qt.alpha(root.fg, 0.12), 1)
+@@ -1293,7 +1297,7 @@ Panel {
+                 Rectangle {
+                   anchors.fill: parent
+                   radius: 6
+-                  color: Color.background
++                  color: Commons.Color.background
+                 }
+                 Image {
+                   anchors.fill: parent
+@@ -1436,7 +1440,7 @@ Panel {
+           Item { width: 6 }
+           Text {
+             text: "bjarneo · MIT"
+-            color: Qt.alpha(root.faint, 0.6)
++            color: Qt.rgba(root.faint.r, root.faint.g, root.faint.b, root.faint.a * 0.6)
+             font.family: root.mono
+             font.pointSize: Style.font.caption
+             anchors.verticalCenter: parent.verticalCenter
+@@ -1511,7 +1515,7 @@ Panel {
+ 
+         Rectangle {
+           anchors.fill: parent
+-          color: Color.popups.background
++          color: Commons.Color.popups.background
+         }
+ 
+         Column {
+@@ -1580,7 +1584,7 @@ Panel {
+               Rectangle {
+                 anchors.fill: parent
+                 radius: 8
+-                color: Color.background
++                color: Commons.Color.background
+                 clip: true
+                 Image {
+                   anchors.fill: parent

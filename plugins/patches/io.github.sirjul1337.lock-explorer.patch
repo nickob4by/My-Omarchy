@@ -1,0 +1,103 @@
+diff --git a/LockHost.qml b/LockHost.qml
+index 88f9884..6f0331c 100644
+--- a/LockHost.qml
++++ b/LockHost.qml
+@@ -18,6 +18,7 @@ Item {
+   property int avatarVersion: 0
+   property bool fingerprintConfigured: false
+   property bool faceConfigured: false
++  property bool faceAuthenticating: false
+   property bool fido2Configured: false
+   property bool fido2Active: false
+   property bool fido2Authenticating: false
+@@ -139,6 +140,8 @@ Item {
+     it.avatarVersion = Qt.binding(function() { return host.avatarVersion })
+     it.fingerprintConfigured = Qt.binding(function() { return host.fingerprintConfigured })
+     it.faceConfigured = Qt.binding(function() { return host.faceConfigured })
++    if (it.faceAuthenticating !== undefined) it.faceAuthenticating = Qt.binding(function() { return host.faceAuthenticating })
++    if (it.holdStill !== undefined) it.holdStill = Qt.binding(function() { return host.holdStill })
+     it.fido2Configured = Qt.binding(function() { return host.fido2Configured })
+     it.fido2Active = Qt.binding(function() { return host.fido2Active })
+     it.fido2Authenticating = Qt.binding(function() { return host.fido2Authenticating })
+@@ -270,6 +273,7 @@ Item {
+     function onBatteryPercentChanged() { host.regrab() }
+     function onOwnerMessageChanged() { host.regrab() }
+     function onAuthenticatingPasswordChanged() { host.regrab() }
++    function onFaceAuthenticatingChanged() { host.regrab() }
+     function onFingerprintStatusChanged() { host.regrab() }
+     function onFido2StatusChanged() { host.regrab() }
+     function onFido2ActiveChanged() { host.regrab() }
+diff --git a/Service.qml b/Service.qml
+index e48b28b..e8d4254 100644
+--- a/Service.qml
++++ b/Service.qml
+@@ -3929,6 +3929,7 @@ echo "$out"
+           mediaControls: root.mediaControls && root.showsInput(lockSurface.screen)
+           onPowerActionRequested: function(action) { root.runPowerAction(action) }
+           faceConfigured: root.faceConfigured
++          faceAuthenticating: root.faceAuthenticating
+           fido2Configured: root.fido2Configured
+           fido2Active: root.fido2Active
+           fido2Authenticating: root.fido2Authenticating
+diff --git a/designs/DesignBase.qml b/designs/DesignBase.qml
+index e8254a9..34cfa8a 100644
+--- a/designs/DesignBase.qml
++++ b/designs/DesignBase.qml
+@@ -14,6 +14,7 @@ Item {
+   property int avatarVersion: 0
+   property bool fingerprintConfigured: false
+   property bool faceConfigured: false
++  property bool faceAuthenticating: false
+   property bool fido2Configured: false
+   property bool fido2Active: false
+   // True only while pam_u2f has an assertion open. The field is inert then,
+@@ -107,6 +108,7 @@ Item {
+   // then rather than paint into a dark panel -- effects, canvases, loops.
+   // The field keeps its focus through it, so a key still wakes the screen.
+   property bool screenAwake: true
++  property bool holdStill: false
+   readonly property bool animating: screenAwake && visible
+ 
+   // Raised by the service instead of dropping the lock when the design is
+diff --git a/designs/PasswordField.qml b/designs/PasswordField.qml
+index 7a02b87..679de04 100644
+--- a/designs/PasswordField.qml
++++ b/designs/PasswordField.qml
+@@ -30,6 +30,7 @@ BorderSurface {
+   readonly property bool authIcons: lock ? lock.showAuthIcons !== false : true
+   readonly property bool fingerprint: lock ? lock.fingerprintConfigured && authIcons : false
+   readonly property bool face: lock ? lock.faceConfigured && authIcons : false
++  readonly property bool faceScanning: face && !snapshotBox && lock.faceAuthenticating === true && lock.screenAwake !== false
+   readonly property bool fido2: lock ? lock.fido2Configured && authIcons : false
+   readonly property bool fido2Active: lock ? lock.fido2Active : false
+   readonly property bool revealed: lock ? lock.passwordVisible : false
+@@ -282,9 +283,28 @@ BorderSurface {
+     anchors.verticalCenter: parent.verticalCenter
+     visible: field.face
+     text: "󰱻"
+-    color: field.mutedColor
++    color: field.faceScanning ? field.textColor : field.mutedColor
+     font.family: Style.font.family
+     font.pixelSize: Math.round(field.fieldFontSize * 1.1)
++
++    Rectangle {
++      id: faceScanLine
++      property real progress: 0.26
++      anchors.horizontalCenter: parent.horizontalCenter
++      y: Math.round(parent.height * progress - height / 2)
++      width: Math.round(parent.implicitWidth * 0.66)
++      height: 2
++      radius: 1
++      color: field.accentColor
++      visible: field.faceScanning && field.lock.holdStill !== true && !Style.reduceMotion
++
++      SequentialAnimation on progress {
++        running: faceScanLine.visible
++        loops: Animation.Infinite
++        NumberAnimation { from: 0.26; to: 0.74; duration: Style.duration(280) }
++        NumberAnimation { from: 0.74; to: 0.26; duration: Style.duration(280) }
++      }
++    }
+   }
+ 
+   // Lit while the key is the active factor, dim while it is merely enrolled.

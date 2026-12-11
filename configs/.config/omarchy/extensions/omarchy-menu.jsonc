@@ -1,0 +1,40 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "personal.notes" appears under "personal", and "personal" appears on the
+  // root menu. Reuse an existing id to override/extend it.
+  //
+  // Fields:
+  //   icon        Nerd Font glyph shown in the icon column.
+  //   label       Visible row title.
+  //   action      Shell command to run. If omitted, the row is a submenu.
+  //   target      Existing submenu id to open. Use for links/aliases.
+  //   provider    Name of a shell-defined runtime row source (e.g. "fonts").
+  //   aliases     alternate `omarchy menu summon <name>` routes; also searchable.
+  //   description Optional subtitle and extra search text.
+  //   when        Shell condition; hide row when it fails.
+  //   checked     Shell condition; append ✓ when it succeeds.
+  //   alt         Id of another action entry shown and run instead while Alt is held.
+  //
+  // Examples:
+  // "personal": {"icon":"","label":"Personal"},
+  // "personal.notes": {"icon":"󰎞","label":"Notes","action":"omarchy-launch-editor ~/notes"},
+  // "personal.files": {"icon":"","label":"Files","action":"uwsm-app -- folio ~/Documents"},
+  //
+  // provider can only reference row sources the shell already defines (the
+  // providers map in Menu.qml). Static submenus only need dotted ids.
+  //
+  // Example: replace the default About action by reusing the same id. Existing
+  // fields are kept unless overridden.
+  // "system.about": {"icon":"","label":"About","action":"omarchy-launch-or-focus-tui \"zsh -c 'fastfetch; read -k 1'\""},
+// Style > Cursor submenu for io.github.smoothpixels.cursor-accent. Splice
+// into ~/.config/omarchy/extensions/omarchy-menu.jsonc (see
+// tools/install-menu-entries.sh).
+  "appearance.cursor": {"icon":"","label":"Cursor","description":"Pick the accent-following cursor's colors and shape"},
+  "appearance.cursor.follow": {"icon":"","label":"Follow Theme","checked":"[[ \"$($HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent status | jq -r .mode)\" == \"theme\" ]]","action":"$HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent follow"},
+  "appearance.cursor.default": {"icon":"","label":"Default (System)","checked":"[[ \"$($HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent status | jq -r .mode)\" == \"off\" ]]","action":"$HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent default"},
+  "appearance.cursor.modern": {"icon":"","label":"Modern (rounded)","checked":"[[ \"$($HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent status | jq -r .shape)\" == \"modern\" ]]","action":"$HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent shape modern"},
+  "appearance.cursor.original": {"icon":"","label":"Original (sharp)","checked":"[[ \"$($HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent status | jq -r .shape)\" == \"original\" ]]","action":"$HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent shape original"},
+  "appearance.cursor.fixed": {"icon":"","label":"Fixed Color…","checked":"[[ \"$($HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/cursor-accent status | jq -r .mode)\" == \"fixed\" ]]","action":"omarchy-launch-floating-terminal-with-presentation '$HOME/.config/omarchy/plugins/io.github.smoothpixels.cursor-accent/tools/set-fixed-color.sh'"},
+}

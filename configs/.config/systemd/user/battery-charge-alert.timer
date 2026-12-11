@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the battery charging threshold
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=10s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=graphical-session.target

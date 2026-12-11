@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Nuvio
+Comment=Nuvio Media Player
+Exec=env APPIMAGE_EXTRACT_AND_RUN=1 "__HOME__/.local/opt/nuvio-desktop/Nuvio.AppImage" %u
+Icon=__HOME__/.local/opt/nuvio-desktop/Nuvio.png
+Terminal=false
+Categories=AudioVideo;
+StartupNotify=true
+StartupWMClass=com-nuvio-app-MainKt
+MimeType=x-scheme-handler/nuvio;x-scheme-handler/stremio;
+X-AppImage-Website=https://github.com/NuvioMedia/NuvioDesktop

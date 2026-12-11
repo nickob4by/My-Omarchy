@@ -1,0 +1,209 @@
+#!/bin/bash
+
+# Show the Omarchy About screen (fastfetch + one animated sheen sweep across the
+# logo) when a terminal opens, leaving the cursor below it for the shell prompt.
+
+set -u
+
+LOGO_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/branding/about.txt"
+[[ -r $LOGO_FILE ]] || LOGO_FILE="${OMARCHY_PATH:-/usr/share/omarchy}/icon.txt"
+
+source omarchy-branding-about-animation || exit 0
+
+_ABOUT_WAIT_PID=""
+_ABOUT_LAYOUT_ROWS=0
+_ABOUT_INTERRUPTED=0
+
+custom_fastfetch_config() {
+  local directory listed=false
+
+  while IFS= read -r directory; do
+    listed=true
+    directory=${directory% (\*)}
+    [[ ${directory%/} == "/etc/fastfetch" ]] && return 1
+    [[ -f ${directory%/}/config.jsonc ]] && return 0
+  done < <(fastfetch --list-config-paths 2>/dev/null)
+
+  [[ $listed == true ]] && return 1
+  [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc ]]
+}
+
+cleanup_terminal_sheen() {
+  if [[ -n $_ABOUT_WAIT_PID ]]; then
+    kill "$_ABOUT_WAIT_PID" 2>/dev/null || true
+    wait "$_ABOUT_WAIT_PID" 2>/dev/null || true
+    _ABOUT_WAIT_PID=""
+  fi
+  if (( _ABOUT_LAYOUT_ROWS > 0 )); then
+    printf '\e[%d;1H' "$(( _ABOUT_LAYOUT_ROWS + 1 ))"
+  fi
+  printf '\e[0m\e[?25h'
+}
+
+build_terminal_sheen() {
+  local file=$1 top=$2 left=$3 base=$4 columns=$5 step=${6:-2}
+  local status=0
+
+  SHEEN_FRAMES=()
+  mapfile -t SHEEN_FRAMES < <(
+    LC_ALL=C.UTF-8 awk \
+      -v top="$top" -v left="$left" -v cols="$columns" \
+      -v base="$base" -v band="$SHEEN_BAND" \
+      -v slant="$SHEEN_SLANT" -v half="$SHEEN_HALF" -v esc="$ESC" -v step="$step" '
+      {
+        if (index($0, "$") || $0 ~ /[\x00-\x1f\x7f]/) exit 1
+        if ($0 ~ /[^\x20-\x7e\u2500-\u259f\u2800-\u28ff]/) exit 2
+        lines[NR - 1] = $0
+        len[NR - 1] = length($0)
+        if (len[NR - 1] > width) width = len[NR - 1]
+      }
+      END {
+        rows = NR
+        if (rows <= 0 || width <= 0 || width > cols) exit 1
+        last = width + rows * slant + half
+        for (centre = -half; centre <= last + step - 1; centre += step) {
+          c = (centre > last ? last : centre)
+          frame = ""
+          for (row = 0; row < rows; row++) {
+            l = len[row]
+            at = c - row * slant
+            from = at - half
+            if (from < 0) from = 0
+            to = at + half + 1
+            if (to < 0) to = 0
+            if (from > l) from = l
+            if (to > l) to = l
+            if (c != last && from == prev_from[row] && to == prev_to[row]) continue
+            prev_from[row] = from
+            prev_to[row] = to
+            line = lines[row]
+            if (from == to) {
+              frame = frame sprintf("%s[%d;%dH%s%s", esc, top + row, left, base, line)
+            } else {
+              frame = frame sprintf("%s[%d;%dH%s%s%s%s%s%s",
+                esc, top + row, left, base,
+                substr(line, 1, from), band,
+                substr(line, from + 1, to - from), base,
+                substr(line, to + 1))
+            }
+          }
+          if (frame != "") printf "%s\n", frame
+          if (c == last) break
+        }
+      }
+    ' "$file" 2>/dev/null
+  ) || status=$?
+
+  if (( status == 2 )); then
+    sheen_build "$file" "$top" "$left" "$base" "$columns" || return 1
+    return 0
+  fi
+
+  (( status == 0 && ${#SHEEN_FRAMES[@]} > 0 ))
+}
+
+play_terminal_sheen() {
+  local rendered=$1
+  local rows=0 cols=0 max_cols=0
+  local offset="" needle="" plain found="" logo_row=0 logo_col=0 row logo_color=""
+  local frame_seconds=0.007
+
+  [[ -z ${NO_COLOR:-} && -r $LOGO_FILE ]] || return 0
+  custom_fastfetch_config && return 0
+
+  read -r rows cols <<<"$(stty size 2>/dev/null)" || true
+  _ABOUT_LAYOUT_ROWS=$(printf '%s' "$rendered" | wc -l)
+  (( rows > _ABOUT_LAYOUT_ROWS && cols > 0 )) || return 0
+
+  plain=$(printf '%s' "$rendered" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g')
+  max_cols=$(printf '%s' "$plain" | LC_ALL=C.UTF-8 wc -L)
+  (( cols >= max_cols )) || return 0
+
+  IFS=$'\t' read -r offset needle < <(
+    LC_ALL=C.UTF-8 awk '
+      { if (length($0) > best) { best = length($0); line = $0; at = NR - 1 } }
+      END { if (best > 0) printf "%d\t%s\n", at, line }
+    ' "$LOGO_FILE" 2>/dev/null
+  ) || true
+  [[ -n $needle ]] || return 0
+
+  found=$(printf '%s' "$plain" | LC_ALL=C.UTF-8 awk -v needle="$needle" \
+    'index($0, needle) { print NR, index($0, needle); exit }')
+  [[ -n $found ]] || return 0
+  read -r logo_row logo_col <<<"$found"
+  logo_row=$(( logo_row - offset ))
+  (( logo_row >= 1 && logo_col >= 1 )) || return 0
+
+  row=$(printf '%s' "$rendered" | sed -n "$(( logo_row + offset ))p")
+  [[ $row =~ ^(($ESC\[[0-9;]*m)+) ]] && logo_color=${BASH_REMATCH[1]}
+
+  build_terminal_sheen "$LOGO_FILE" "$logo_row" "$logo_col" "${ESC}[0m${logo_color}" "$(( cols - logo_col + 1 ))" 2 || return 0
+  (( ${#SHEEN_FRAMES[@]} > 0 )) || return 0
+
+  _ABOUT_INTERRUPTED=0
+  trap '_ABOUT_INTERRUPTED=1' INT TERM
+  trap cleanup_terminal_sheen EXIT
+
+  printf '\e[?25l'
+  # Sleep via a coproc fd so keys typed during the sweep stay buffered for bash.
+  coproc _OMARCHY_WAIT { exec sleep 30; }
+  _ABOUT_WAIT_PID=${_OMARCHY_WAIT_PID:-}
+
+  local frame
+  for frame in "${SHEEN_FRAMES[@]}"; do
+    if (( _ABOUT_INTERRUPTED )); then
+      printf '%s' "${SHEEN_FRAMES[-1]}"
+      break
+    fi
+    printf '%s' "$frame"
+    read -r -t "$frame_seconds" -u "${_OMARCHY_WAIT[0]}" || true
+  done
+
+  cleanup_terminal_sheen
+  trap - EXIT INT TERM
+}
+
+render_fitting_banner() {
+  local available=$1 rendered width
+  shift
+
+  rendered=$(fastfetch "$@" --disable-linewrap false --pipe false 2>/dev/null; printf X)
+  rendered=${rendered%X}
+  [[ -n $rendered ]] || return 1
+
+  width=$(printf '%s' "$rendered" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | LC_ALL=C.UTF-8 wc -L)
+  (( width <= available )) || return 1
+  printf '%sX' "$rendered"
+}
+
+main() {
+  local config_arg=()
+  local about_config="${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/omarchy/about-fastfetch.jsonc}"
+  local cols=0 rendered
+
+  read -r _ cols <<<"$(stty size 2>/dev/null)" || true
+  clear
+
+  if custom_fastfetch_config; then
+    fastfetch --disable-linewrap false 2>/dev/null
+    return
+  fi
+  if [[ -n $about_config && -f $about_config ]]; then
+    config_arg=(-c "$about_config")
+  fi
+
+  # Reserve enough room for the full banner to survive a side-by-side split.
+  if (( cols >= 240 )) && rendered=$(render_fitting_banner "$((cols / 2 - 4))" "${config_arg[@]}"); then
+    rendered=${rendered%X}
+    printf '%s' "$rendered"
+    play_terminal_sheen "$rendered"
+  elif (( cols >= 92 )) && rendered=$(render_fitting_banner "$((cols - 1))" "${config_arg[@]}" \
+      --logo-type builtin --logo Omarchy --logo-position left \
+      --logo-padding-top 2 --logo-padding-left 0 --logo-padding-right 3); then
+    printf '%s' "${rendered%X}"
+  else
+    fastfetch "${config_arg[@]}" --logo none --disable-linewrap false 2>/dev/null
+  fi
+}
+
+main

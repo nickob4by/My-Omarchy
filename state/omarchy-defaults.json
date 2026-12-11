@@ -1,0 +1,21 @@
+{
+  "theme": "everforest",
+  "background": "1-tree-tops.webp",
+  "font": "JetBrainsMono Nerd Font",
+  "icons": "Papercraft",
+  "dictation": "superwhisper",
+  "cursorAccent": {
+    "mode": "theme",
+    "shape": "modern"
+  },
+  "lockExplorer": {
+    "design": "poster",
+    "openAs": "panel",
+    "tourSeen": true
+  },
+  "lockVideos": [
+    "gruvbox-river.mp4",
+    "omarchy-eye.mp4",
+    "omarchy-storm.mp4"
+  ]
+}

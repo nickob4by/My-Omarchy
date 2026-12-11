@@ -1,0 +1,74 @@
+diff --git a/Panel.qml b/Panel.qml
+index cd683d6..eaa9d51 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -73,13 +73,6 @@ Panel {
+     return ""
+   }
+ 
+-  readonly property string barLevel: {
+-    if (barLabel === "CPU + Memory") return Model.worstLevel(Model.level(stats.cpu), Model.level(stats.memFraction))
+-    if (barLabel === "Memory") return Model.level(stats.memFraction)
+-    if (barLabel === "Temperature") return Model.tempLevel(stats.cpuTemp)
+-    return Model.level(stats.cpu)
+-  }
+-
+   function cycleLabel() {
+     root.settings = Object.assign({}, root.settings, { barLabel: Model.nextLabel(root.barLabel) })
+     if (root.bar && root.bar.shell) root.bar.shell.updateEntryInline(root.moduleName, root.settings)
+@@ -194,7 +187,6 @@ Panel {
+     bar: root.bar
+     labelVisible: false
+     hasVisualContent: true
+-    foreground: root.levelColor(root.barLevel)
+     horizontalMargin: 4
+     fixedWidth: Math.ceil(comboRow.implicitWidth + scaledHorizontalMargin * 2)
+     tooltipText: root.barTooltip
+@@ -211,7 +203,6 @@ Panel {
+         glyph: root.chipGlyph
+         value: Format.pct(root.fx, root.stats.cpu)
+         tint: comboButton.foreground
+-        bar: root.bar
+         fontFamily: root.fontFamily
+       }
+ 
+@@ -219,7 +210,6 @@ Panel {
+         glyph: root.memGlyph
+         value: Format.pct(root.fx, root.stats.memFraction)
+         tint: comboButton.foreground
+-        bar: root.bar
+         fontFamily: root.fontFamily
+       }
+     }
+@@ -240,7 +230,6 @@ Panel {
+     bar: root.bar
+     text: root.chipGlyph
+     labelText: root.showLabel && !root.combined ? root.barText : ""
+-    foreground: root.levelColor(root.barLevel)
+     slotSize: root.showLabel && !root.combined
+       ? Math.max(Style.bar.iconSlot, Style.bar.iconCanvas + widest.advanceWidth + Style.space(10))
+       : Style.bar.iconSlot
+diff --git a/components/BarStat.qml b/components/BarStat.qml
+index ffc2d57..ac3a88c 100644
+--- a/components/BarStat.qml
++++ b/components/BarStat.qml
+@@ -7,7 +7,6 @@ import qs.Ui
+ // gains or loses a digit, so the bar doesn't jitter.
+ Item {
+   id: stat
+-  property var bar: null
+   property string fontFamily: ""
+   property string glyph: ""
+   property string value: ""
+@@ -16,11 +15,6 @@ Item {
+   implicitWidth: Style.bar.iconCanvas + Style.space(3) + Math.ceil(valueSlot.advanceWidth)
+   implicitHeight: Style.bar.iconCanvas
+ 
+-  Behavior on tint {
+-    enabled: !stat.bar || stat.bar.foregroundAnimationEnabled
+-    ColorAnimation { duration: Style.duration(160) }
+-  }
+-
+   OpticalGlyph {
+     width: Style.bar.iconCanvas
+     height: Style.bar.iconCanvas

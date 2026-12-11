@@ -1,0 +1,172 @@
+{
+  "bar": {
+    "background": "none",
+    "layout": {
+      "center": [
+        {
+          "agendaPlacement": "beside",
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "tmn73.calendar",
+          "showNextUp": true,
+          "showNowProgress": true,
+          "showQuickAdd": true,
+          "showShortcutLegend": true,
+          "showUpcomingDays": true,
+          "showWorkingLocation": false,
+          "showYearProgress": true,
+          "verticalFormat": "HH\n—\nmm",
+          "weekStartDay": "monday"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "gotar.omarchy-themes"
+        },
+        {
+          "id": "io.github.momostifler96.omarchy-cleaner"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Manila",
+              "zone": "Asia/Manila"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "liambeck99.update-center"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "accent": false,
+          "effect": "slide",
+          "id": "io.github.sanchokusika.workspace-styler"
+        }
+      ],
+      "right": [
+        {
+          "id": "io.github.pieter-uys.system-monitor"
+        },
+        {
+          "id": "nickopgs.tray"
+        },
+        {
+          "id": "omarchy.camera"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.mv7plus"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "nickopgs.power",
+          "showPercentage": true
+        },
+        {
+          "id": "jankeesvw.notification-center"
+        }
+      ],
+      "tray": [
+        {
+          "id": "io.github.avillagran.omarchy-task-manager"
+        },
+        {
+          "id": "superwhisper.panel"
+        },
+        {
+          "id": "io.github.juancasanueva.plugin-manager"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock"
+  ],
+  "dock": {
+    "background": "auto",
+    "pinned": [
+      "folio",
+      "omarchy-browser",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes"
+    ],
+    "position": "bottom",
+    "visibility": "off"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "design": "poster",
+      "id": "io.github.sirjul1337.lock-explorer",
+      "openAs": "panel",
+      "tourSeen": true
+    },
+    {
+      "id": "bobbynicholas.omaland"
+    },
+    {
+      "id": "io.github.smoothpixels.cursor-accent"
+    },
+    {
+      "id": "io.github.itsthecsguy.makase"
+    }
+  ],
+  "version": 1
+}

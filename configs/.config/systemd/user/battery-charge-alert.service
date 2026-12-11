@@ -1,0 +1,6 @@
+[Unit]
+Description=Notify when battery charging reaches 80%
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/battery-charge-alert
